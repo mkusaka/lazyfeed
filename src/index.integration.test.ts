@@ -1,11 +1,21 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { unstable_dev } from 'wrangler'
 import type { Unstable_DevWorker } from 'wrangler'
 
 describe('LazyFeed Worker Integration', () => {
   let worker: Unstable_DevWorker
+  // Local upstream feed so tests don't depend on external sites
+  const feedServer = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/rss+xml' })
+    res.end(`<?xml version="1.0"?><rss version="2.0"><channel><title>${req.url}</title></channel></rss>`)
+  })
+  const feedUrl = (path: string) =>
+    `http://127.0.0.1:${(feedServer.address() as AddressInfo).port}${path}`
 
   beforeAll(async () => {
+    await new Promise<void>((resolve) => feedServer.listen(0, '127.0.0.1', resolve))
     worker = await unstable_dev('./src/index.ts', {
       experimental: { disableExperimentalWarning: true },
       config: './wrangler.test.jsonc',
@@ -14,6 +24,7 @@ describe('LazyFeed Worker Integration', () => {
 
   afterAll(async () => {
     await worker.stop()
+    feedServer.close()
   })
 
   it('should return 400 for missing parameters', async () => {
@@ -28,9 +39,8 @@ describe('LazyFeed Worker Integration', () => {
     expect(await res.text()).toBe('invalid cron expression')
   })
 
-  it('should successfully fetch and cache NASA breaking news RSS feed', async () => {
-    // Using NASA's news RSS feed as a real-world example
-    const url = encodeURIComponent('https://www.nasa.gov/news-release/feed/')
+  it('should successfully fetch and cache an RSS feed', async () => {
+    const url = encodeURIComponent(feedUrl('/news'))
     const cron = encodeURIComponent('0 * * * *') // Every hour
     
     const res = await worker.fetch(`/lazyfeed?url=${url}&cron=${cron}`)
@@ -41,11 +51,11 @@ describe('LazyFeed Worker Integration', () => {
     const content = await res.text()
     expect(content).toContain('<?xml')
     expect(content).toContain('<rss')
-    expect(content).toContain('NASA')
+    expect(content).toContain('/news')
   })
 
   it('should return cached content on second request', async () => {
-    const url = encodeURIComponent('https://www.nasa.gov/news-release/feed/')
+    const url = encodeURIComponent(feedUrl('/news'))
     const cron = encodeURIComponent('0 * * * *') // Every hour
     
     // First request
@@ -63,8 +73,8 @@ describe('LazyFeed Worker Integration', () => {
   })
 
   it('should handle different RSS feeds with various cron patterns', async () => {
-    // Test with NASA Image of the Day RSS
-    const imageUrl = encodeURIComponent('https://www.nasa.gov/feeds/iotd-feed/')
+    // Test with another feed
+    const imageUrl = encodeURIComponent(feedUrl('/image'))
     const dailyCron = encodeURIComponent('0 0 * * *') // Daily at midnight
     
     const res = await worker.fetch(`/lazyfeed?url=${imageUrl}&cron=${dailyCron}`)
@@ -77,7 +87,7 @@ describe('LazyFeed Worker Integration', () => {
     expect(content).toContain('<rss')
     
     // Test with different cron pattern - every 6 hours
-    const techUrl = encodeURIComponent('https://www.nasa.gov/technology/feed/')
+    const techUrl = encodeURIComponent(feedUrl('/tech'))
     const sixHourCron = encodeURIComponent('0 */6 * * *')
     
     const res2 = await worker.fetch(`/lazyfeed?url=${techUrl}&cron=${sixHourCron}`)

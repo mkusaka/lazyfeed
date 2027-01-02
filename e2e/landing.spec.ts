@@ -69,15 +69,9 @@ test.describe('Landing Page', () => {
     await cronInput.clear();
     await cronInput.fill('*/30 * * * *');
     
-    // Wait for URL update
-    await page.waitForFunction(() => {
-      const textarea = document.querySelector('#generatedUrl') as HTMLTextAreaElement;
-      return textarea && textarea.value.includes('example.com');
-    });
-    
-    const urlValue = await generatedUrl.inputValue();
-    expect(urlValue).toContain('url=https%3A%2F%2Fexample.com%2Frss');
-    expect(urlValue).toContain('cron=*%2F30%20*%20*%20*%20*');
+    await expect(generatedUrl).toHaveValue(
+      `${new URL(page.url()).origin}/lazyfeed?url=https%3A%2F%2Fexample.com%2Frss&cron=*%2F30%20*%20*%20*%20*`
+    );
   });
 
   test('should update cron expression from preset', async ({ page }) => {

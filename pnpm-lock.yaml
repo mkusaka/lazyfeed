@@ -190,7 +190,7 @@ importers:
         version: 5.12.0
       hono:
         specifier: ^5.0.0
-        version: 5.0.5
+        version: 5.0.6
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 5.20261223.1
@@ -1112,8 +1112,8 @@ packages:
     resolution: {integrity: sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==}
     engines: {node: '>=10'}
 
-  hono@5.0.5:
-    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
+  hono@5.0.6:
+    resolution: {integrity: sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ==}
     engines: {node: '>=22.12.0'}
 
   html-rewriter-wasm@0.4.1:
@@ -2215,7 +2215,7 @@ snapshots:
 
   get-stream@6.0.1: {}
 
-  hono@5.0.5: {}
+  hono@5.0.6: {}
 
   html-rewriter-wasm@0.4.1: {}
 
